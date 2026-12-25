@@ -1524,3 +1524,34 @@ aside, main {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+/* ==========================================
+   V7 EXTENSION: ULTRA-CLEAN SCI-FI SCROLLBARS
+   ========================================== */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #1e3a8a transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+*::-webkit-scrollbar-track {
+  background: rgba(6, 11, 25, 0.4);
+  border-radius: 10px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: rgba(56, 189, 248, 0.35);
+  border-radius: 10px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: rgba(56, 189, 248, 0.75);
+}
+
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
