@@ -1555,3 +1555,246 @@ aside, main {
 *::-webkit-scrollbar-corner {
   background: transparent;
 }
+
+/* ==========================================
+   V8 EXTENSION: PRO MOBILE GAME UI (< 860px)
+   Desktop (> 860px) tetap 100% tidak berubah!
+   ========================================== */
+#mobile-top-hud, #mobile-bottom-nav {
+  display: none;
+}
+
+@media (max-width: 860px) {
+  body {
+    height: 100dvh;
+    overflow: hidden;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* 1. TOP MINI-HUD BAR */
+  #mobile-top-hud {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: linear-gradient(90deg, #0b1324, #172554, #0b1324);
+    border-bottom: 1.5px solid #0284c7;
+    padding: 6px 10px;
+    height: 54px;
+    flex-shrink: 0;
+    z-index: 30;
+    gap: 8px;
+  }
+
+  .m-hud-profile {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    min-width: 0;
+  }
+
+  .m-hud-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    overflow: hidden;
+    flex-shrink: 0;
+    border: 1.5px solid #38bdf8;
+  }
+
+  .m-hud-avatar svg {
+    width: 38px !important;
+    height: 38px !important;
+  }
+
+  .m-hud-info {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .m-hud-name {
+    font-size: 0.8rem;
+    font-weight: 800;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .m-hud-sub {
+    font-size: 0.66rem;
+    color: #7dd3fc;
+    font-weight: 600;
+  }
+
+  .m-hud-currencies {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .m-curr-pill {
+    background: #060b19;
+    border: 1px solid #1e3a8a;
+    border-radius: 8px;
+    padding: 4px 8px;
+    font-size: 0.74rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  /* 2. AREA KONTEN TENGAH (1 SCREEN PER TAB) */
+  #app {
+    display: block;
+    flex: 1;
+    height: calc(100dvh - 112px);
+    padding: 8px;
+    overflow-y: auto;
+  }
+
+  .panel-left, .panel-center, .panel-right {
+    display: none !important;
+    width: 100%;
+    height: 100%;
+    overflow-y: auto;
+  }
+
+  body.m-tab-lab .panel-center {
+    display: flex !important;
+  }
+
+  body.m-tab-quest .panel-left {
+    display: flex !important;
+  }
+
+  body.m-tab-index .panel-right {
+    display: flex !important;
+  }
+
+  /* Inventory Drawer berubah jadi Layar Penuh saat Tab Storage dipilih */
+  .inventory-drawer {
+    display: none !important;
+    position: static;
+    height: 100% !important;
+    border: 1px solid #1e3a8a;
+    border-radius: 10px;
+    margin: 0;
+  }
+
+  body.m-tab-storage .inventory-drawer {
+    display: flex !important;
+  }
+
+  body.m-tab-storage #app {
+    padding: 8px;
+  }
+
+  /* Rapikan tampilan dalam setiap tab mobile */
+  .drawer-handle {
+    height: auto;
+    padding: 8px 10px;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .drawer-handle span:first-child {
+    display: none; /* Sembunyikan teks 'Tarik/Klik' di mode tab HP */
+  }
+
+  .inv-search-input {
+    flex: 1;
+    min-width: 140px;
+    padding: 6px 10px;
+    font-size: 0.78rem;
+  }
+
+  .drawer-body {
+    flex-direction: column;
+    padding: 8px;
+    gap: 8px;
+  }
+
+  .inventory-grid {
+    grid-template-columns: repeat(4, 1fr);
+    grid-auto-rows: 64px;
+  }
+
+  .inventory-sidebar {
+    width: 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .selected-preview {
+    width: 100%;
+    min-height: auto;
+    padding: 6px;
+  }
+
+  .inv-btn {
+    flex: 1 1 45%;
+    padding: 9px 6px;
+    font-size: 0.76rem;
+  }
+
+  .combine-slot {
+    width: 72px;
+    height: 72px;
+  }
+
+  /* 3. BOTTOM NAVIGATION BAR (4 TAB RAMAH JEMPOL) */
+  #mobile-bottom-nav {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    height: 58px;
+    background: #080f20;
+    border-top: 1.5px solid #0284c7;
+    flex-shrink: 0;
+    z-index: 35;
+  }
+
+  .m-nav-btn {
+    background: transparent;
+    border: none;
+    color: #94a3b8;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    cursor: pointer;
+    position: relative;
+  }
+
+  .m-nav-btn span.m-ico {
+    font-size: 1.15rem;
+  }
+
+  .m-nav-btn.active {
+    color: #38bdf8;
+    background: rgba(56, 189, 248, 0.12);
+    border-top: 2.5px solid #38bdf8;
+  }
+
+  /* Visual Novel Modal di HP */
+  .vn-stage {
+    flex-direction: column;
+    text-align: center;
+    padding: 14px;
+  }
+  .vn-portrait {
+    width: 90px;
+    height: 115px;
+  }
+  .avatar-gallery {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
