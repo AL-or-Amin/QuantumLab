@@ -2400,3 +2400,116 @@ async function importAccountByPlayerId() {
     }
   }, { passive: false });
 })();
+
+// ==========================================
+// 22. PRO MOBILE UI CONTROLLER (TOP MINI-HUD & 4 BOTTOM TABS)
+// ==========================================
+(function initMobileProUI() {
+  // 1. Buat Top Mini-HUD Bar khusus Mobile
+  const topHud = document.createElement("header");
+  topHud.id = "mobile-top-hud";
+  topHud.innerHTML =
+    '<div class="m-hud-profile" id="m-open-profile" title="Buka Profil & Avatar">' +
+      '<div class="m-hud-avatar" id="m-hud-avatar"></div>' +
+      '<div class="m-hud-info">' +
+        '<span class="m-hud-name" id="m-hud-name">Dr. Arka</span>' +
+        '<span class="m-hud-sub" id="m-hud-rank">Lv.1 • Pemula</span>' +
+      '</div>' +
+    '</div>' +
+    '<div class="m-hud-currencies">' +
+      '<div class="m-curr-pill" style="color:#fbbf24;">🪙 <span id="m-hud-qoin">250</span></div>' +
+      '<div class="m-curr-pill" style="color:#38bdf8;">⚡ <span id="m-hud-energy">25</span></div>' +
+    '</div>';
+  document.body.insertBefore(topHud, document.getElementById("app"));
+
+  // Klik profil mini di atas -> langsung buka Modal Pengaturan Profil & Avatar
+  document.getElementById("m-open-profile").onclick = function() {
+    renderAvatarGallery();
+    document.getElementById("profile-modal").classList.remove("hidden");
+  };
+
+  // 2. Pindahkan Inventory Drawer ke dalam #app saat layar mobile agar menyatu dalam sistem tab
+  const appEl = document.getElementById("app");
+  const invDrawer = document.getElementById("inventory-drawer");
+
+  // 3. Buat Bottom Navigation Bar 4 Tab
+  const bottomNav = document.createElement("nav");
+  bottomNav.id = "mobile-bottom-nav";
+  bottomNav.innerHTML =
+    '<button class="m-nav-btn active" data-mtab="lab"><span class="m-ico">⚗️</span><span>Lab & Gacha</span></button>' +
+    '<button class="m-nav-btn" data-mtab="storage"><span class="m-ico">🎒</span><span>Storage</span></button>' +
+    '<button class="m-nav-btn" data-mtab="quest"><span class="m-ico">📜</span><span>Quest & Shop</span></button>' +
+    '<button class="m-nav-btn" data-mtab="index"><span class="m-ico">🧬</span><span>Index</span></button>';
+  document.body.appendChild(bottomNav);
+
+  function switchMobileTab(tabName) {
+    document.body.classList.remove("m-tab-lab", "m-tab-storage", "m-tab-quest", "m-tab-index");
+    document.body.classList.add("m-tab-" + tabName);
+    bottomNav.querySelectorAll(".m-nav-btn").forEach(function(b) {
+      b.classList.toggle("active", b.dataset.mtab === tabName);
+    });
+    if (tabName === "storage") {
+      invDrawer.classList.add("open");
+    }
+  }
+
+  bottomNav.querySelectorAll(".m-nav-btn").forEach(function(btn) {
+    btn.onclick = function() {
+      switchMobileTab(btn.dataset.mtab);
+    };
+  });
+
+  // Otomatis pindah ke tab Lab saat pemain menekan "Taruh ke Combiner" dari Storage HP
+  const useBtn = document.getElementById("btn-inv-use");
+  if (useBtn) {
+    const origUseClick = useBtn.onclick;
+    useBtn.onclick = function(e) {
+      if (origUseClick) origUseClick.call(this, e);
+      if (window.innerWidth <= 860) {
+        switchMobileTab("lab");
+      }
+    };
+  }
+
+  // Sesuaikan posisi DOM Storage antara mode HP vs Laptop saat resize
+  function syncResponsiveLayout() {
+    if (window.innerWidth <= 860) {
+      if (invDrawer.parentElement !== appEl) {
+        appEl.appendChild(invDrawer);
+      }
+      if (!document.body.className.includes("m-tab-")) {
+        switchMobileTab("lab");
+      }
+    } else {
+      if (invDrawer.parentElement !== document.body) {
+        document.body.insertBefore(invDrawer, document.getElementById("vn-overlay"));
+      }
+    }
+  }
+
+  window.addEventListener("resize", syncResponsiveLayout);
+  syncResponsiveLayout();
+
+  // Sinkronkan data Top Mini-HUD setiap kali updateProfileUI berjalan
+  const _v8OrigUpdateProfile = updateProfileUI;
+  updateProfileUI = function() {
+    _v8OrigUpdateProfile();
+    const mName = document.getElementById("m-hud-name");
+    const mRank = document.getElementById("m-hud-rank");
+    const mQoin = document.getElementById("m-hud-qoin");
+    const mEnergy = document.getElementById("m-hud-energy");
+    const mAv = document.getElementById("m-hud-avatar");
+
+    if (mName) mName.textContent = state.playerName || "Dr. Arka";
+    const rankShort = state.lv >= 10 ? "Legend" : (state.lv >= 5 ? "Ahli" : "Pemula");
+    if (mRank) mRank.textContent = "Lv." + state.lv + " • " + rankShort;
+    if (mQoin) mQoin.textContent = state.qoin;
+    if (mEnergy) mEnergy.textContent = state.energy;
+    if (mAv) {
+      const mainAv = document.getElementById("active-avatar-render");
+      if (mainAv) mAv.innerHTML = mainAv.innerHTML;
+    }
+  };
+
+  updateProfileUI();
+})();
