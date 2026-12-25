@@ -2385,3 +2385,18 @@ async function importAccountByPlayerId() {
     fb.textContent = "Gagal memulihkan akun: " + err.message;
   }
 }
+
+// ==========================================
+// 21. SMOOTH HORIZONTAL MOUSE WHEEL SCROLL ON PERIODIC TABLE
+// ==========================================
+(function enableHorizontalWheelScroll() {
+  const periodicContainer = document.querySelector(".periodic-scroll");
+  if (!periodicContainer) return;
+
+  periodicContainer.addEventListener("wheel", function(e) {
+    if (e.deltaY !== 0) {
+      e.preventDefault();
+      periodicContainer.scrollLeft += e.deltaY;
+    }
+  }, { passive: false });
+})();
