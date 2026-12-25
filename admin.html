@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Panel - Quantum Lab</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
+    body { background: #060b19; color: #e2e8f0; padding: 20px; max-width: 920px; margin: auto; }
+    h1 { color: #38bdf8; margin-bottom: 4px; font-size: 1.5rem; }
+    .status-bar {
+      display: inline-block; padding: 4px 10px; border-radius: 6px;
+      font-size: 0.78rem; font-weight: 700; margin-bottom: 14px;
+      background: rgba(245, 158, 11, 0.15); border: 1px solid #f59e0b; color: #fde047;
+    }
+    .status-bar.connected { background: rgba(16, 185, 129, 0.15); border-color: #10b981; color: #6ee7b7; }
+    .card {
+      background: #0f172a; border: 1px solid #1e3a8a; border-radius: 10px;
+      padding: 16px; margin-bottom: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .card h3 { margin: 0 0 8px; font-size: 0.95rem; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; align-items: flex-end; }
+    .field-group { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 130px; }
+    .field-group label { font-size: 0.72rem; color: #94a3b8; font-weight: 600; }
+    input, select {
+      padding: 9px 12px; border-radius: 6px; border: 1px solid #334155;
+      background: #060b19; color: #fff; width: 100%; font-size: 0.85rem;
+    }
+    input:focus, select:focus { outline: none; border-color: #38bdf8; }
+    button {
+      padding: 9px 14px; border: none; border-radius: 6px; font-weight: 700;
+      cursor: pointer; background: #0284c7; color: #fff; font-size: 0.82rem; transition: 0.2s;
+    }
+    button:hover { opacity: 0.88; }
+    button.gold { background: #f59e0b; color: #451a03; }
+    button.green { background: #10b981; color: #022c22; }
+    button.purple { background: #9333ea; color: #fff; }
+    button.danger { background: #dc2626; color: #fff; }
+    button.warn { background: #ea580c; color: #fff; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.82rem; }
+    th, td { border: 1px solid #1e293b; padding: 8px 10px; text-align: left; }
+    th { background: #1e293b; color: #38bdf8; }
+    tr:hover { background: rgba(56, 189, 248, 0.06); }
+    .action-group { display: flex; gap: 5px; flex-wrap: wrap; }
+    .mini-btn { padding: 4px 8px; font-size: 0.74rem; }
+    .log-box {
+      margin-top: 10px; padding: 8px 12px; border-radius: 6px;
+      background: #060b19; border: 1px solid #1e293b; font-size: 0.8rem; color: #7dd3fc; min-height: 36px;
+    }
+    .inv-chip-wrap { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .inv-chip {
+      background: #060b19; border: 1px solid #334155; padding: 5px 9px;
+      border-radius: 6px; font-size: 0.78rem; display: flex; align-items: center; gap: 6px;
+    }
+  </style>
+</head>
+<body>
+  <h1>🛡️ QUANTUM LAB — ADMIN CONTROL PANEL</h1>
+  <div id="conn-status" class="status-bar">⏳ Menghubungkan ke Cloud Firestore...</div>
+
+  <!-- BAGIAN 1: KELOLA SALDO, LEVEL & ITEM PEMAIN -->
+  <div class="card">
+    <h3 style="color:#fde047;">1. Target Akun Pemain (Give / Kurangi / Hapus Item)</h3>
+    <div class="row">
+      <input type="text" id="target-id" placeholder="Klik 'Pilih' di tabel bawah atau ketik Player ID (QL-XXXXXX)" />
+      <button class="danger" onclick="deleteSelectedPlayer()">🗑️ Hapus Akun</button>
+    </div>
+
+    <div class="row">
+      <input type="number" id="give-qoin" value="1000" min="1" />
+      <button class="gold" onclick="modifyCurrency('qoin', 1)">+ Give Qoin</button>
+      <button class="warn" onclick="modifyCurrency('qoin', -1)">- Kurangi Qoin</button>
+    </div>
+
+    <div class="row">
+      <input type="number" id="give-energy" value="50" min="1" />
+      <button onclick="modifyCurrency('energy', 1)">+ Give Q-Energy</button>
+      <button class="warn" onclick="modifyCurrency('energy', -1)">- Kurangi Energy</button>
+    </div>
+
+    <div class="row">
+      <input type="number" id="give-lv" value="5" min="1" />
+      <button class="green" onclick="modifyCurrency('lv', 1)">+ Tambah Level</button>
+      <button class="warn" onclick="modifyCurrency('lv', -1)">- Turunkan Level</button>
+    </div>
+
+    <div class="row">
+      <select id="gear-select">
+        <option value="GEAR_VISOR">🥽 Cybernetic Visor (+40% EXP & +25% Qoin)</option>
+        <option value="GEAR_COAT">🥼 Quantum Lab Coat (+60% EXP Riset)</option>
+        <option value="GEAR_GAUNTLET">🦾 Reactor Gauntlet (+50% Qoin & +20% EXP)</option>
+        <option value="GEAR_CROWN">👑 Singularity Crown (+100% EXP & +80% Qoin)</option>
+      </select>
+      <button class="purple" onclick="giveGear()">🎁 Give Gear</button>
+    </div>
+
+    <div style="margin-top:14px; padding-top:10px; border-top:1px solid #1e293b;">
+      <strong style="font-size:0.82rem; color:#38bdf8;">📦 Isi Inventory Target (Klik ✕ untuk hapus item/gear pemain):</strong>
+      <div id="target-inv-list" class="inv-chip-wrap">
+        <small style="color:#94a3b8;">Pilih pemain dulu untuk melihat & menghapus item miliknya.</small>
+      </div>
+    </div>
+
+    <div id="admin-log" class="log-box">Siap mengelola akun pemain.</div>
+  </div>
+
+  <!-- BAGIAN 2: PEMBUAT REDEEM CODE (QOIN, ENERGY & GEAR) -->
+  <div class="card">
+    <h3 style="color:#34d399;">🎟️ 2. Buat Redeem Code (Atur Qoin, Energy & Gear)</h3>
+    <div class="row">
+      <div class="field-group" style="flex:2;">
+        <label>Nama Kode Redeem</label>
+        <input type="text" id="rc-code" placeholder="Misal: QUANTUM2026" style="text-transform:uppercase;" />
+      </div>
+      <div class="field-group">
+        <label>Kuota Pemain</label>
+        <input type="number" id="rc-quota" value="10" min="1" />
+      </div>
+    </div>
+    <div class="row">
+      <div class="field-group">
+        <label>Hadiah Qoin (0 = Tidak ada)</label>
+        <input type="number" id="rc-qoin" value="500" min="0" />
+      </div>
+      <div class="field-group">
+        <label>Hadiah Q-Energy (0 = Tidak ada)</label>
+        <input type="number" id="rc-energy" value="25" min="0" />
+      </div>
+      <div class="field-group" style="flex:1.5;">
+        <label>Hadiah Gear (Opsional)</label>
+        <select id="rc-gear">
+          <option value="">-- Tanpa Gear --</option>
+          <option value="GEAR_VISOR">🥽 Cybernetic Visor</option>
+          <option value="GEAR_COAT">🥼 Quantum Lab Coat</option>
+          <option value="GEAR_GAUNTLET">🦾 Reactor Gauntlet</option>
+          <option value="GEAR_CROWN">👑 Singularity Crown</option>
+        </select>
+      </div>
+      <button class="green" style="height:37px;" onclick="createRedeemCode()">+ Buat Kode</button>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Kode</th>
+          <th>Detail Hadiah</th>
+          <th>Terpakai / Kuota</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody id="redeem-tbody">
+        <tr><td colspan="4">Memuat daftar redeem code...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- BAGIAN 3: DAFTAR PEMAIN -->
+  <div class="card">
+    <div class="card-header">
+      <h3 style="color:#38bdf8;">📋 3. Daftar Pemain Terdaftar (Live Firestore)</h3>
+      <button class="danger mini-btn" onclick="deleteAllPlayers()">⚠️ Hapus Semua Akun</button>
+    </div>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>Player ID</th>
+            <th>Nama Ilmuwan</th>
+            <th>Level</th>
+            <th>Qoin</th>
+            <th>Q-Energy</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="players-tbody">
+          <tr><td colspan="6">Memuat daftar pemain...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyCjl4HLx59rXukZfvr0YQrH0WtUU9E0Lsk",
+      authDomain: "firebaseapp.com",
+      databaseURL: "https://firebasedatabase.app",
+      projectId: "gg-gaming-66321",
+      storageBucket: "gg-gaming-66321.firebasestorage.app",
+      messagingSenderId: "442853131602",
+      appId: "1:442853131602:web:3fe28211c433100cdfe68b",
+      measurementId: "G-JBX54D0MGF"
+    };
+
+    const GEAR_ITEMS = {
+      GEAR_VISOR: { id: "GEAR_VISOR", sym: "🥽", name: "Cybernetic Visor", type: "gear", value: 300 },
+      GEAR_COAT: { id: "GEAR_COAT", sym: "🥼", name: "Quantum Lab Coat", type: "gear", value: 350 },
+      GEAR_GAUNTLET: { id: "GEAR_GAUNTLET", sym: "🦾", name: "Reactor Gauntlet", type: "gear", value: 450 },
+      GEAR_CROWN: { id: "GEAR_CROWN", sym: "👑", name: "Singularity Crown", type: "gear", value: 900 }
+    };
+
+    let db = null;
+    let cachedPlayers = {};
+
+    function setLog(msg, isError) {
+      const box = document.getElementById("admin-log");
+      box.textContent = msg;
+      box.style.color = isError ? "#fca5a5" : "#6ee7b7";
+    }
+
+    (function bootAdminFirebase() {
+      const cdnBase = ["https://", "gstatic.com", "/firebasejs/10.12.2/"].join("");
+      function loadScript(file, callback) {
+        const s = document.createElement("script");
+        s.src = cdnBase + file;
+        s.onload = callback;
+        document.head.appendChild(s);
+      }
+
+      loadScript("firebase-app-compat.js", function() {
+        loadScript("firebase-firestore-compat.js", function() {
+          if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+          db = firebase.firestore();
+
+          const statusEl = document.getElementById("conn-status");
+          statusEl.textContent = "✅ Terhubung ke Firestore (gg-gaming-66321)";
+          statusEl.classList.add("connected");
+
+          db.collection("quantum_players").onSnapshot(function(snap) {
+            const tbody = document.getElementById("players-tbody");
+            tbody.innerHTML = "";
+            cachedPlayers = {};
+            if (snap.empty) {
+              tbody.innerHTML = "<tr><td colspan='6'>Belum ada pemain terdaftar.</td></tr>";
+              renderTargetInventory();
+              return;
+            }
+            snap.forEach(function(doc) {
+              const d = doc.data();
+              const pid = d.playerId || doc.id;
+              cachedPlayers[pid] = d;
+              const tr = document.createElement("tr");
+              tr.innerHTML =
+                "<td><strong>" + pid + "</strong></td>" +
+                "<td>" + (d.playerName || "-") + "</td>" +
+                "<td>Lv. " + (d.lv || 1) + "</td>" +
+                "<td>" + (d.qoin || 0) + "</td>" +
+                "<td>" + (d.energy || 0) + "</td>" +
+                "<td><div class='action-group'>" +
+                  "<button class='green mini-btn' onclick=\"selectPlayer('" + pid + "')\">Pilih</button>" +
+                  "<button class='danger mini-btn' onclick=\"deletePlayerById('" + pid + "')\">🗑️</button>" +
+                "</div></td>";
+              tbody.appendChild(tr);
+            });
+            renderTargetInventory();
+          });
+
+          db.collection("quantum_redeem_codes").onSnapshot(function(snap) {
+            const tbody = document.getElementById("redeem-tbody");
+            tbody.innerHTML = "";
+            if (snap.empty) {
+              tbody.innerHTML = "<tr><td colspan='4'>Belum ada redeem code aktif.</td></tr>";
+              return;
+            }
+            snap.forEach(function(doc) {
+              const c = doc.data();
+              const usedCount = Array.isArray(c.claimedBy) ? c.claimedBy.length : 0;
+              const rewards = [];
+              if (c.qoin > 0) rewards.push(c.qoin + " Qoin");
+              if (c.energy > 0) rewards.push(c.energy + " Q-Energy");
+              if (c.gearId && GEAR_ITEMS[c.gearId]) rewards.push(GEAR_ITEMS[c.gearId].sym + " " + GEAR_ITEMS[c.gearId].name);
+
+              const tr = document.createElement("tr");
+              tr.innerHTML =
+                "<td><strong>" + doc.id + "</strong></td>" +
+                "<td>" + (rewards.join(" + ") || "-") + "</td>" +
+                "<td>" + usedCount + " / " + (c.maxUses || 1) + "</td>" +
+                "<td><button class='danger mini-btn' onclick=\"deleteRedeemCode('" + doc.id + "')\">Hapus</button></td>";
+              tbody.appendChild(tr);
+            });
+          });
+        });
+      });
+    })();
+
+    function selectPlayer(id) {
+      document.getElementById("target-id").value = id;
+      setLog("Target dipilih: " + id, false);
+      renderTargetInventory();
+    }
+
+    function renderTargetInventory() {
+      const pid = document.getElementById("target-id").value.trim();
+      const wrap = document.getElementById("target-inv-list");
+      const pData = cachedPlayers[pid];
+      if (!pData) {
+        wrap.innerHTML = "<small style='color:#94a3b8;'>Pilih pemain dulu untuk melihat & menghapus item miliknya.</small>";
+        return;
+      }
+      const inv = Array.isArray(pData.inventory) ? pData.inventory : [];
+      if (inv.length === 0) {
+        wrap.innerHTML = "<small style='color:#94a3b8;'>Inventory pemain ini kosong.</small>";
+        return;
+      }
+      wrap.innerHTML = "";
+      inv.forEach(function(item, idx) {
+        const chip = document.createElement("div");
+        chip.className = "inv-chip";
+        chip.innerHTML =
+          "<span><strong>" + item.sym + "</strong> " + item.name + " (x" + item.qty + ")</span>" +
+          "<button class='danger mini-btn' style='padding:2px 6px;' onclick=\"removePlayerItem('" + pid + "', " + idx + ")\">✕</button>";
+        wrap.appendChild(chip);
+      });
+    }
+
+    async function removePlayerItem(pid, itemIdx) {
+      if (!db) return;
+      const ref = db.collection("quantum_players").doc(pid);
+      const snap = await ref.get();
+      if (!snap.exists) return;
+
+      const data = snap.data();
+      const inv = Array.isArray(data.inventory) ? data.inventory : [];
+      const removed = inv[itemIdx];
+      if (!removed) return;
+
+      inv.splice(itemIdx, 1);
+      const updates = {
+        inventory: inv,
+        adminGiftId: "DEL_" + Date.now(),
+        adminGiftNote: "Admin menghapus item: " + removed.name + " dari storage kamu."
+      };
+      if (data.equippedGear === removed.id) {
+        updates.equippedGear = null;
+      }
+
+      await ref.update(updates);
+      setLog("🗑️ Item '" + removed.name + "' berhasil dihapus dari akun " + pid + ".", false);
+    }
+
+    async function modifyCurrency(field, sign) {
+      if (!db) return setLog("Firebase belum terhubung...", true);
+      const pid = document.getElementById("target-id").value.trim();
+      const amount = parseInt(document.getElementById("give-" + field).value, 10);
+
+      if (!pid) return setLog("Masukkan Player ID terlebih dahulu!", true);
+      if (isNaN(amount) || amount <= 0) return setLog("Jumlah harus lebih dari 0!", true);
+
+      try {
+        const ref = db.collection("quantum_players").doc(pid);
+        const snap = await ref.get();
+        if (!snap.exists) return setLog("Player ID '" + pid + "' tidak ditemukan!", true);
+
+        const data = snap.data();
+        const minVal = field === "lv" ? 1 : 0;
+        const newVal = Math.max(minVal, (data[field] || minVal) + (amount * sign));
+        const labelMap = { qoin: "Qoin", energy: "Quantum Energy", lv: "Level" };
+        const verb = sign > 0 ? "mengirim +" : "mengurangi -";
+
+        await ref.update({
+          [field]: newVal,
+          adminGiftId: "MOD_" + Date.now(),
+          adminGiftNote: "Admin " + verb + amount + " " + labelMap[field] + " (Sekarang: " + newVal + ")."
+        });
+
+        setLog("✅ Sukses " + verb + amount + " " + labelMap[field] + " pada " + pid + " (Sisa: " + newVal + ").", false);
+      } catch (err) {
+        setLog("Gagal update: " + err.message, true);
+      }
+    }
+
+    async function giveGear() {
+      if (!db) return setLog("Firebase belum terhubung...", true);
+      const pid = document.getElementById("target-id").value.trim();
+      const gearId = document.getElementById("gear-select").value;
+      if (!pid) return setLog("Masukkan Player ID terlebih dahulu!", true);
+
+      try {
+        const ref = db.collection("quantum_players").doc(pid);
+        const snap = await ref.get();
+        if (!snap.exists) return setLog("Player ID tidak ditemukan!", true);
+
+        const data = snap.data();
+        const inv = Array.isArray(data.inventory) ? data.inventory : [];
+        const disc = Array.isArray(data.discoveredItems) ? data.discoveredItems : [];
+        const gearObj = GEAR_ITEMS[gearId];
+
+        const existing = inv.find(function(i) { return i.id === gearId; });
+        if (existing) existing.qty += 1;
+        else inv.push(Object.assign({}, gearObj, { qty: 1 }));
+        if (!disc.includes(gearId)) disc.push(gearId);
+
+        await ref.update({
+          inventory: inv,
+          discoveredItems: disc,
+          adminGiftId: "GIFT_" + Date.now(),
+          adminGiftNote: "Admin mengirim Gear Langka: " + gearObj.name + "!"
+        });
+        setLog("🎁 Sukses mengirim " + gearObj.name + " ke " + pid + "!", false);
+      } catch (err) {
+        setLog("Gagal mengirim Gear: " + err.message, true);
+      }
+    }
+
+    async function createRedeemCode() {
+      if (!db) return setLog("Firebase belum terhubung...", true);
+      const code = document.getElementById("rc-code").value.trim().toUpperCase();
+      const maxUses = parseInt(document.getElementById("rc-quota").value, 10) || 1;
+      const qoin = parseInt(document.getElementById("rc-qoin").value, 10) || 0;
+      const energy = parseInt(document.getElementById("rc-energy").value, 10) || 0;
+      const gearId = document.getElementById("rc-gear").value;
+
+      if (!code) return setLog("Isi nama kode redeem terlebih dahulu!", true);
+      if (qoin <= 0 && energy <= 0 && !gearId) return setLog("Atur minimal 1 hadiah (Qoin, Q-Energy, atau Gear)!", true);
+
+      try {
+        await db.collection("quantum_redeem_codes").doc(code).set({
+          code: code,
+          qoin: qoin,
+          energy: energy,
+          gearId: gearId,
+          maxUses: maxUses,
+          claimedBy: [],
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        document.getElementById("rc-code").value = "";
+        setLog("🎟️ Redeem Code '" + code + "' berhasil dibuat (Kuota: " + maxUses + ")!", false);
+      } catch (err) {
+        setLog("Gagal membuat kode: " + err.message, true);
+      }
+    }
+
+    async function deleteRedeemCode(code) {
+      if (!db || !confirm("Hapus redeem code '" + code + "'?")) return;
+      await db.collection("quantum_redeem_codes").doc(code).delete();
+      setLog("🗑️ Redeem code '" + code + "' dihapus.", false);
+    }
+
+    async function deletePlayerById(pid) {
+      if (!db || !pid) return;
+      if (!confirm("Hapus permanen akun '" + pid + "' dari Firestore?")) return;
+      await db.collection("quantum_players").doc(pid).delete();
+      setLog("🗑️ Akun '" + pid + "' dihapus.", false);
+    }
+
+    function deleteSelectedPlayer() {
+      deletePlayerById(document.getElementById("target-id").value.trim());
+    }
+
+    async function deleteAllPlayers() {
+      if (!db || !confirm("⚠️ Hapus SEMUA akun pemain di Firestore?")) return;
+      const snap = await db.collection("quantum_players").get();
+      const batch = db.batch();
+      snap.forEach(doc => batch.delete(doc.ref));
+      await batch.commit();
+      setLog("🗑️ Semua data pemain dibersihkan.", false);
+    }
+    
+    const ADMIN_PASS = "RPM";
+if (sessionStorage.getItem("ql_admin_auth") !== ADMIN_PASS) {
+  const inputPass = prompt("🔒 Masukkan Password Admin Quantum Lab:");
+  if (inputPass !== ADMIN_PASS) {
+    document.body.innerHTML = "<h2 style='color:#ef4444; text-align:center; margin-top:20vh;'>⛔ AKSES DITOLAK! Password Admin Salah.</h2>";
+    throw new Error("Unauthorized Admin Access");
+  }
+  sessionStorage.setItem("ql_admin_auth", ADMIN_PASS);
+}
+
+  </script>
+</body>
+</html>

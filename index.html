@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quantum Lab: Periodic Odyssey</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="bg-grid"></div>
+
+  <!-- MAIN HUD CONTAINER -->
+  <div id="app">
+    <!-- LEFT PANEL: PROFILE & NAVIGATION -->
+    <aside class="panel-left">
+      <div class="profile-card">
+        <div class="avatar-box">
+          <div id="avatar-trigger" class="avatar-circle" title="Klik untuk ubah Nama & Foto Profil">
+            <div id="active-avatar-render"></div>
+            <span class="avatar-edit-badge">✎</span>
+          </div>
+        </div>
+
+        <div class="profile-meta">
+          <h2 id="player-name">Dr. Arka</h2>
+          <div id="rank-badge" class="badge badge-novice">
+            <span id="badge-icon">💠</span>
+            <span id="rank-title">Ilmuwan Pemula</span>
+          </div>
+          <div class="level-row">
+            <span>Lv. <strong id="player-lv">1</strong></span>
+            <span id="exp-text">0 / 100 EXP</span>
+          </div>
+          <div class="exp-bar-bg">
+            <div id="exp-bar-fill" class="exp-bar-fill" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="currency-box">
+          <div class="currency-item qoin" title="Qoin: Mata uang dasar untuk upgrade, beli item, dan ekspansi">
+            <svg viewBox="0 0 24 24" class="curr-icon"><circle cx="12" cy="12" r="10" fill="#f59e0b" stroke="#fef08a" stroke-width="2"/><text x="12" y="16" text-anchor="middle" fill="#451a03" font-size="12" font-weight="bold">Q</text></svg>
+            <div>
+              <small>QOIN</small>
+              <strong id="qoin-val">250</strong>
+            </div>
+          </div>
+          <div class="currency-item energy" title="Quantum Energy: Digunakan untuk Gacha Partikel">
+            <svg viewBox="0 0 24 24" class="curr-icon"><polygon points="12,2 21,9 17,21 7,21 3,9" fill="#06b6d4" stroke="#a5f3fc" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="#fff"/></svg>
+            <div>
+              <small>Q-ENERGY</small>
+              <strong id="energy-val">25</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- QUEST LOG & SHOP SHORTCUTS -->
+      <div class="quest-panel">
+        <div class="panel-header">
+          <span>QUEST LOG</span>
+          <button id="btn-story-replay" class="btn-mini" title="Buka Layar Story VN">▶ Story</button>
+        </div>
+        <div id="main-quest-box" class="quest-card main-q">
+          <span class="q-tag">MAIN QUEST</span>
+          <h4 id="mq-title">Bab 1: Percikan Pertama</h4>
+          <p id="mq-desc">Lakukan 1x Gacha di Quantum Collider.</p>
+          <div class="q-footer">
+            <span id="mq-progress">0/1</span>
+            <button id="btn-claim-mq" class="btn-claim" disabled>Klaim</button>
+          </div>
+        </div>
+
+        <div id="side-quest-box" class="quest-card side-q">
+          <span class="q-tag side">SIDE QUEST</span>
+          <h4 id="sq-title">Eksperimen Dasar</h4>
+          <p id="sq-desc">Gabungkan 2 unsur berbeda di Lab Combiner.</p>
+          <div class="q-footer">
+            <span id="sq-progress">0/1</span>
+            <button id="btn-claim-sq" class="btn-claim" disabled>Klaim</button>
+          </div>
+        </div>
+
+        <div class="left-actions">
+          <button id="btn-open-shop" class="btn-nav">🛒 Lab Store & Upgrade</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CENTER WORKSPACE: TABS (COMBINER / GACHA) -->
+    <main class="panel-center">
+      <div class="workspace-tabs">
+        <button class="tab-btn active" data-tab="combiner">⚗️ Lab Combiner</button>
+        <button class="tab-btn" data-tab="gacha">⚛️ Quantum Collider (Gacha)</button>
+      </div>
+
+      <!-- TAB 1: GROWTOPIA-STYLE COMBINER -->
+      <section id="tab-combiner" class="tab-content active">
+        <div class="holo-chamber">
+          <h3>HOLOGRAM REACTION CHAMBER</h3>
+          <p class="subtitle">Tarik (Drag & Drop) atau klik 2–3 unsur berbeda dari Storage bawah untuk bereaksi</p>
+
+          <div class="combiner-slots">
+            <div class="combine-slot" data-slot="0" ondragover="allowDrop(event)" ondrop="dropToSlot(event, 0)">
+              <span class="slot-hint">+ Unsur 1</span>
+            </div>
+            <div class="plus-sign">+</div>
+            <div class="combine-slot" data-slot="1" ondragover="allowDrop(event)" ondrop="dropToSlot(event, 1)">
+              <span class="slot-hint">+ Unsur 2</span>
+            </div>
+            <div class="plus-sign">+</div>
+            <div class="combine-slot locked" id="slot-2" data-slot="2" ondragover="allowDrop(event)" ondrop="dropToSlot(event, 2)">
+              <span class="slot-hint">🔒 Lv.3</span>
+            </div>
+          </div>
+
+          <div class="combiner-controls">
+            <button id="btn-clear-slots" class="btn-secondary">Kosongkan Slot</button>
+            <button id="btn-combine" class="btn-primary">⚡ SINTESIS REAKSI</button>
+          </div>
+
+          <div id="combine-result-banner" class="result-banner hidden"></div>
+
+          <!-- QUICK RECIPE HINTS WITH SELL PRICES -->
+          <div class="recipe-book">
+            <h4>Catatan Peneliti (Petunjuk Sintesis & Harga Jual):</h4>
+            <ul>
+              <li><strong>H + O</strong> → <span class="hl-item">Air Murni (H₂O)</span> <span class="price-tag">[Jual: 40 Qoin]</span></li>
+              <li><strong>Na + Cl</strong> → <span class="hl-item">Kristal Garam (NaCl)</span> <span class="price-tag">[Jual: 50 Qoin]</span></li>
+              <li><strong>Fe + C</strong> → <span class="hl-item">Baja Karbon</span> <span class="price-tag">[Jual: 75 Qoin]</span></li>
+              <li><strong>Si + Au + Ne</strong> → <span class="hl-gear">Cybernetic Visor (Gear)</span> <span class="price-tag">[Jual: 250 Qoin]</span></li>
+              <li><strong>U + Pu</strong> → <span class="hl-synth">Unsur 119: Ununennium (Sintetis)</span> <span class="price-tag">[Jual: 500 Qoin]</span></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: QUANTUM PARTICLE COLLIDER (3 BANNERS) -->
+      <section id="tab-gacha" class="tab-content">
+        <div class="gacha-chamber">
+          <h3>QUANTUM PARTICLE COLLIDER</h3>
+          <div class="banner-selector">
+            <button class="banner-btn active" data-banner="logam">🔩 Banner Logam</button>
+            <button class="banner-btn" data-banner="nonlogam">💨 Banner Nonlogam</button>
+            <button class="banner-btn" data-banner="metaloid">💠 Banner Metaloid</button>
+          </div>
+
+          <!-- CLICKABLE BANNER CARD TO VIEW DROP RATES -->
+          <div id="banner-card" class="banner-display logam" title="Klik untuk melihat persentase Drop Rate unsur">
+            <div class="collider-ring">
+              <div class="core-orb">⚛️</div>
+            </div>
+            <h4 id="banner-title">PARTICLE STREAM: LOGAM</h4>
+            <p id="banner-desc">Memfokuskan tumbukan partikel untuk mengekstrak unsur Logam Alkali, Transisi, hingga Logam Berat.</p>
+            <span class="rate-hint">📊 Klik kotak ini untuk cek Persentase Drop Rate</span>
+          </div>
+
+          <div class="gacha-actions">
+            <button id="btn-pull-1" class="btn-gacha">
+              <span>AKTIFKAN 1x</span>
+              <small>⚡ 5 Q-Energy</small>
+            </button>
+            <button id="btn-pull-5" class="btn-gacha multi">
+              <span>OVERDRIVE 5x</span>
+              <small>⚡ 25 Q-Energy</small>
+            </button>
+          </div>
+
+          <div id="gacha-results" class="gacha-results"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- RIGHT PANEL: PERIODIC TABLE INDEX & ITEM INSPECTOR -->
+    <aside class="panel-right">
+      <div class="panel-header">
+        <span>INDEX TABEL PERIODIK</span>
+        <span id="index-counter">0 / 118</span>
+      </div>
+      <div class="index-legend">
+        <span class="leg logam">Logam</span>
+        <span class="leg nonlogam">Nonlogam</span>
+        <span class="leg metaloid">Metaloid</span>
+        <span class="leg sintetis">Sintetis</span>
+      </div>
+
+      <div class="periodic-scroll">
+        <div id="periodic-grid" class="periodic-grid"></div>
+      </div>
+
+      <div id="inspector-box" class="inspector-box">
+        <h4>INSPEKTOR DATA</h4>
+        <p id="inspector-text">Klik unsur di Tabel Periodik atau item di Storage bawah untuk melihat detail ilmiah & harga jualnya.</p>
+      </div>
+    </aside>
+  </div>
+
+  <!-- BOTTOM PANEL: GROWTOPIA-STYLE INVENTORY DRAWER -->
+  <section id="inventory-drawer" class="inventory-drawer">
+    <div id="drawer-handle" class="drawer-handle">
+      <span>▲ STORAGE & INVENTORY LAB (Tarik / Klik untuk Buka-Tutup) ▲</span>
+      <span id="slot-usage">0 / 24 Slot</span>
+    </div>
+    <div class="drawer-body">
+      <div id="inventory-grid" class="inventory-grid"></div>
+      <div class="inventory-sidebar">
+        <div id="selected-item-preview" class="selected-preview">Pilih Item</div>
+        <button id="btn-inv-use" class="inv-btn use" disabled>Taruh ke Combiner</button>
+        <button id="btn-inv-sell" class="inv-btn sell" disabled>Jual Item</button>
+        <button id="btn-inv-drop" class="inv-btn drop" disabled>Drop / Buang</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- VISUAL NOVEL OVERLAY MODAL -->
+  <div id="vn-overlay" class="vn-overlay hidden">
+    <div class="vn-stage">
+      <div class="vn-character">
+        <svg viewBox="0 0 160 200" class="vn-portrait">
+          <rect x="20" y="30" width="120" height="160" rx="16" fill="#0f172a" stroke="#38bdf8" stroke-width="3"/>
+          <circle cx="80" cy="80" r="32" fill="#fed7aa"/>
+          <rect x="52" y="70" width="56" height="16" rx="6" fill="#0ea5e9" stroke="#e0f2fe" stroke-width="2"/>
+          <path d="M35 190 C35 130, 125 130, 125 190" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+          <circle cx="80" cy="145" r="8" fill="#38bdf8"/>
+        </svg>
+      </div>
+      <div class="vn-dialogue-box">
+        <div class="vn-speaker-row">
+          <span id="vn-speaker" class="vn-speaker">Dr. Nova (Mentor Lab)</span>
+          <span id="vn-chapter" class="vn-chapter">BAB 1</span>
+        </div>
+        <p id="vn-text" class="vn-text"></p>
+        <div class="vn-controls">
+          <button id="btn-vn-skip" class="btn-secondary">Tutup</button>
+          <button id="btn-vn-next" class="btn-primary">Lanjut ▶</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROFILE & AVATAR CUSTOMIZATION MODAL -->
+  <div id="profile-modal" class="modal-overlay hidden">
+    <div class="modal-box wide">
+      <div class="panel-header">
+        <span>👤 PENGATURAN PROFIL & KOLEKSI AVATAR</span>
+        <button id="btn-close-profile" class="btn-mini">✕</button>
+      </div>
+      <div class="name-edit-row">
+        <label for="input-player-name">Nama Ilmuwan:</label>
+        <input type="text" id="input-player-name" maxlength="18" placeholder="Masukkan nama..." />
+        <button id="btn-save-name" class="btn-primary">Simpan</button>
+      </div>
+      <p class="modal-sub">Pilih Foto Profil (Buka avatar baru dari naik Level atau beli di Lab Store):</p>
+      <div id="avatar-gallery" class="avatar-gallery"></div>
+    </div>
+  </div>
+
+  <!-- GACHA DROP RATE MODAL -->
+  <div id="rates-modal" class="modal-overlay hidden">
+    <div class="modal-box wide">
+      <div class="panel-header">
+        <span id="rates-modal-title">📊 PELUANG DROP RATE UNSUR</span>
+        <button id="btn-close-rates" class="btn-mini">✕</button>
+      </div>
+      <p class="modal-sub">Semakin langka suatu unsur, semakin tinggi pula harga jualnya di Storage.</p>
+      <div id="rates-list" class="rates-list"></div>
+    </div>
+  </div>
+
+  <!-- LAB STORE MODAL -->
+  <div id="shop-modal" class="modal-overlay hidden">
+    <div class="modal-box wide">
+      <div class="panel-header">
+        <span>🛒 QUANTUM LAB STORE & UPGRADE</span>
+        <button id="btn-close-shop" class="btn-mini">✕</button>
+      </div>
+      <div class="shop-list">
+        <div class="shop-item">
+          <div>
+            <h4>⚡ Kapsul Quantum Energy (+15)</h4>
+            <p>Konversi Qoin menjadi energi untuk menjalankan Quantum Collider.</p>
+          </div>
+          <button class="btn-buy" data-buy="energy">100 Qoin</button>
+        </div>
+        <div class="shop-item">
+          <div>
+            <h4>📦 Ekspansi Storage (+6 Slot)</h4>
+            <p>Tambah kapasitas kotak penyimpanan inventaris laboratorium.</p>
+          </div>
+          <button class="btn-buy" data-buy="storage">200 Qoin</button>
+        </div>
+        <div class="shop-item">
+          <div>
+            <h4>📘 Modul Riset Instan (+120 EXP)</h4>
+            <p>Percepat kenaikan level pangkat ilmuwanmu.</p>
+          </div>
+          <button class="btn-buy" data-buy="exp">150 Qoin</button>
+        </div>
+        <div class="shop-item">
+          <div>
+            <h4>🎭 Avatar Eksklusif: Cyber Alchemist</h4>
+            <p>Foto profil neon ungu ber-visor kuantum untuk profil ilmuwanmu.</p>
+          </div>
+          <button id="btn-buy-av-cyber" class="btn-buy" data-buy="av_cyber">300 Qoin</button>
+        </div>
+        <div class="shop-item">
+          <div>
+            <h4>🤖 Avatar Eksklusif: Mecha Android X-9</h4>
+            <p>Foto profil robot peneliti inti reaktor untuk profil ilmuwanmu.</p>
+          </div>
+          <button id="btn-buy-av-mecha" class="btn-buy" data-buy="av_mecha">450 Qoin</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROFILE, AVATAR & EQUIPMENT MODAL -->
+  <div id="profile-modal" class="modal-overlay hidden">
+    <div class="modal-box wide">
+      <div class="panel-header">
+        <span>👤 PENGATURAN PROFIL, AVATAR & EQUIPMENT</span>
+        <button id="btn-close-profile" class="btn-mini">✕</button>
+      </div>
+      <div class="name-edit-row">
+        <label for="input-player-name">Nama Ilmuwan:</label>
+        <input type="text" id="input-player-name" maxlength="18" placeholder="Masukkan nama..." />
+        <button id="btn-save-name" class="btn-primary">Simpan</button>
+      </div>
+
+      <!-- EQUIPMENT & BUFF SECTION -->
+      <div class="gear-section">
+        <div class="gear-header">
+          <span>🛡️ EQUIPMENT LAB (Hasil Sintesis)</span>
+          <span id="active-buff-badge" class="buff-pill">Buff: Tidak ada</span>
+        </div>
+        <div id="gear-list" class="gear-list"></div>
+      </div>
+
+      <p class="modal-sub">Pilih Foto Profil (Buka avatar baru dari naik Level atau beli di Lab Store):</p>
+      <div id="avatar-gallery" class="avatar-gallery"></div>
+    </div>
+  </div>
+
+
+  <script src="script.js"></script>
+</body>
+</html>
